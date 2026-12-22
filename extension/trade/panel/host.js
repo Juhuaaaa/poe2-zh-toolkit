@@ -2,7 +2,7 @@
   'use strict';
   var HOST_ID = 'poe-cn-panel-host';
   var OPEN_KEY = 'poe-cn-panel-open';
-  var PANEL_WIDTH = 380;
+  var PANEL_WIDTH = 348;
   var POLL_MS = 250;
   var POLL_MAX = 60;
 
@@ -45,25 +45,36 @@
     toggle.appendChild(arrowEl);
     toggle.appendChild(labelEl);
     toggle.style.cssText = [
-      'width:34px', 'padding:0', 'border:1px solid #2f7d4e', 'border-right:0',
-      'border-radius:8px 0 0 8px', 'background:#0d0d0d', 'color:#4ade80',
+      'width:32px', 'padding:0', 'border:1px solid #7a6338', 'border-right:0',
+      'border-radius:8px 0 0 8px', 'background:#141720', 'color:#e5c88b',
       'cursor:pointer', 'display:flex', 'flex-direction:column', 'align-items:center',
       'justify-content:center', 'gap:8px',
-      'font-size:14px', 'font-weight:700', 'align-self:center', 'height:124px',
-      'font-family:inherit', 'transition:background .15s,color .15s'
+      'font-size:13px', 'font-weight:600', 'align-self:center', 'height:112px',
+      'font-family:inherit', 'box-shadow:-4px 0 14px rgba(0,0,0,.35)',
+      'transition:background .15s,border-color .15s,color .15s'
     ].join(';');
     toggle.querySelector('.poe-cn-arrow').style.cssText =
-      'font-size:20px; line-height:1; color:#4ade80; font-weight:400;';
+      'font-size:18px; line-height:1; color:#e5c88b; font-weight:400;';
     toggle.querySelector('.poe-cn-label').style.cssText =
-      'writing-mode:vertical-rl; letter-spacing:.35em; font-size:14px; line-height:1;';
+      'writing-mode:vertical-rl; letter-spacing:.35em; font-size:13px; line-height:1;';
+    toggle.addEventListener('mouseenter', function () {
+      toggle.style.background = '#1d212d';
+      toggle.style.borderColor = '#c8a86b';
+      toggle.style.color = '#f0d28b';
+    });
+    toggle.addEventListener('mouseleave', function () {
+      toggle.style.background = isOpen ? '#141720' : '#171a23';
+      toggle.style.borderColor = '#7a6338';
+      toggle.style.color = '#e5c88b';
+    });
 
     var frame = document.createElement('iframe');
     frame.id = 'poe-cn-panel-frame';
     frame.setAttribute('allowtransparency', 'true');
     frame.style.cssText = [
       'width:' + PANEL_WIDTH + 'px', 'height:100%', 'border:0',
-      'border-left:1px solid #262626', 'background:#000',
-      'box-shadow:-8px 0 24px rgba(0,0,0,.45)'
+      'border-left:1px solid #272c3a', 'background:#0f1117',
+      'box-shadow:-10px 0 28px rgba(0,0,0,.55)'
     ].join(';');
     frame.src = chrome.runtime.getURL('trade/panel/panel.html') +
       '?game=' + game() + '&league=' + encodeURIComponent(league());
@@ -85,9 +96,9 @@
   function apply(open) {
       isOpen = open;
       frame.style.display = open ? 'block' : 'none';
-      toggle.style.borderRight = open ? '0' : '1px solid #2f7d4e';
-      toggle.style.borderRadius = open ? '8px 0 0 8px' : '8px';
-      toggle.style.background = open ? '#0d0d0d' : '#141414';
+      toggle.style.borderRight = open ? '0' : '1px solid #7a6338';
+      toggle.style.borderRadius = open ? '8px 0 0 8px' : '8px 0 0 8px';
+      toggle.style.background = open ? '#141720' : '#171a23';
       var arrow = toggle.querySelector('.poe-cn-arrow');
       if (arrow) arrow.textContent = open ? '‹' : '›';
       toggle.title = open ? '收起市集助手' : '展开市集助手';

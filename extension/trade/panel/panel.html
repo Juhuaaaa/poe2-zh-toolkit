@@ -9,7 +9,7 @@
 <body>
   <header class="head">
     <span class="sigil">流</span>
-    <div>
+    <div class="head-text">
       <h1>市集助手</h1>
       <p class="sub" id="realm">PoE 2 · 国际服</p>
     </div>
@@ -17,39 +17,39 @@
 
   <main>
     <section class="block">
-      <h2 class="b-title">语言</h2>
+      <h2 class="b-title">显示语言</h2>
       <div class="seg" role="group" aria-label="语言">
         <button type="button" data-lang="cn" class="segbtn">简体</button>
         <button type="button" data-lang="tw" class="segbtn">繁體</button>
       </div>
-      <p class="hint">切换后自动刷新市集页面</p>
+      <p class="hint">切换后自动刷新当前市集页面</p>
     </section>
 
     <section class="block">
       <div class="b-head">
-        <h2 class="b-title">收藏夹</h2>
-        <button id="bmAddFolder" type="button" class="mini">＋ 新建文件夹</button>
+        <h2 class="b-title">查询收藏夹</h2>
+        <button id="bmAddFolder" type="button" class="mini">＋ 文件夹</button>
       </div>
       <button id="bmAddCurrent" type="button" class="primary">＋ 收藏当前查询</button>
       <div id="bmList" class="bm-list"></div>
-      <p id="bmEmpty" class="hint" hidden>还没有收藏。点上方按钮收藏当前市集查询，或先建个文件夹。</p>
-      <p class="hint">拖动左侧手柄调整顺序或移入文件夹；双击名称改名；点收藏项打开对应查询。</p>
+      <p id="bmEmpty" class="hint" hidden>暂无收藏，点击上方按钮保存当前查询。</p>
+      <p class="hint">拖拽排序或归入文件夹 · 双击改名 · 点击打开</p>
     </section>
 
     <section class="block">
-      <h2 class="b-title">汇率</h2>
+      <h2 class="b-title">通货汇率</h2>
       <label class="field">
         <span>赛季</span>
         <input id="league" type="text" spellcheck="false" placeholder="Standard">
       </label>
-      <button id="refresh" type="button" class="primary">从 poe.ninja 更新汇率</button>
-      <p id="rateStatus" class="hint">尚未获取市场数据</p>
+      <button id="refresh" type="button" class="primary">更新实时汇率</button>
+      <p id="rateStatus" class="hint status-line">尚未获取市场数据</p>
       <dl class="rates">
-        <div><dt>神圣石 D</dt><dd><b id="d2c">—</b> 混沌石</dd></div>
-        <div><dt>崇高石 E</dt><dd><b id="e2c">—</b> 混沌石</dd></div>
-        <div><dt>神圣石 D</dt><dd><b id="d2e">—</b> 崇高石</dd></div>
+        <div><dt>神圣 → 混沌</dt><dd><b id="d2c">—</b><span>C</span></dd></div>
+        <div><dt>崇高 → 混沌</dt><dd><b id="e2c">—</b><span>C</span></dd></div>
+        <div><dt>神圣 → 崇高</dt><dd><b id="d2e">—</b><span>E</span></dd></div>
       </dl>
-      <p class="hint">数据来自 poe.ninja 国际服经济页；点击更新后缓存 15 分钟。</p>
+      <p class="hint">来源 poe.ninja 国际服经济接口 · 本地缓存 15 分钟</p>
     </section>
   </main>
 
