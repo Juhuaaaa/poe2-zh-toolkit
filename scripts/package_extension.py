@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pack extension/ into dist/poe2-ninja-zh-v<version>.zip with manifest.json at zip root,
+Pack extension/ into dist/poe2-zh-toolkit-v<version>.zip with manifest.json at zip root,
 excluding macOS metadata (.DS_Store, __MACOSX, ._*). Pure Python stdlib.
 """
 
@@ -31,7 +31,7 @@ def main() -> int:
     version = manifest.get("version", "0.0.0")
 
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    out_zip = DIST_DIR / f"poe2-ninja-zh-v{version}.zip"
+    out_zip = DIST_DIR / f"poe2-zh-toolkit-v{version}.zip"
     if out_zip.exists():
         out_zip.unlink()
 

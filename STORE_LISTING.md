@@ -9,16 +9,16 @@
 
 ## 1. 基础信息
 
-- **扩展名称**：`PoE2 汉化助手（Ninja + 国际服市集）`
+- **扩展名称**：`PoE2 汉化工具箱 - Ninja & 国际服市集`
 - **简短摘要（≤132 字）**：`为 poe.ninja/poe2 与《流放之路 2》国际服官方市集提供简繁中文汉化，内置汇率、收藏夹与词缀数值高亮侧栏。`
 - **分类**：效率工具（Productivity） / 游戏辅助
-- **隐私政策 URL**：`https://github.com/Juhuaaaa/poe2-ninja-zh/blob/main/PRIVACY.md`
-- **主页 / 支持 URL**：`https://github.com/Juhuaaaa/poe2-ninja-zh`
+- **隐私政策 URL**：`https://github.com/Juhuaaaa/poe2-zh-toolkit/blob/main/PRIVACY.md`
+- **主页 / 支持 URL**：`https://github.com/Juhuaaaa/poe2-zh-toolkit`
 
 ## 2. 详细描述
 
 ```text
-PoE2 汉化助手是一款面向《流放之路 2》（Path of Exile 2）玩家的非官方社区浏览器扩展，同时支持 poe.ninja/poe2 与国际服官方市集，并提供简体中文（国服术语）与繁體中文（台服術語）一键切换。
+PoE2 汉化工具箱是一款面向《流放之路 2》（Path of Exile 2）玩家的非官方社区浏览器扩展，同时支持 poe.ninja/poe2 与国际服官方市集，并提供简体中文（国服术语）与繁體中文（台服術語）一键切换。
 
 主要功能：
 1. poe.ninja/poe2 完整汉化（词库源自 poe2db.tw）
@@ -57,7 +57,7 @@ PoE2 汉化助手是一款面向《流放之路 2》（Path of Exile 2）玩家�
 
 ## 4. 商店素材清单
 
-- **扩展包**：`dist/poe2-ninja-zh-v1.1.0.zip`（根目录直接包含 `manifest.json`）
+- **扩展包**：`dist/poe2-zh-toolkit-v1.1.0.zip`（根目录直接包含 `manifest.json`）
 - **图标**：`extension/icons/icon128.png`（128×128，已有）
 - **截图**：至少准备 1 张 `1280×800` 或 `640×400` 实机截图（建议：poe.ninja 技能宝石 Tooltip 截图 + 官方市集汉化及右侧助手侧栏截图）
 - **宣传图（Chrome 必填）**：`440×280` 小型宣传磁贴（可选准备 `1400×560` 顶部横幅）

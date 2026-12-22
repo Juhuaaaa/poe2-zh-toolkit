@@ -1,4 +1,4 @@
-# PoE2 汉化助手（Ninja + 国际服市集，简体 / 繁體）
+# PoE2 汉化工具箱 - Ninja & 国际服市集（简体 / 繁體）
 
 专为 `poe.ninja/poe2` 与《流放之路 2》国际服官方市集打造的 Chrome / Edge 浏览器扩展（Manifest V3），双站共享同一套「简体中文 / 繁體中文 / 关闭翻译（原文）」语言设置：
 
@@ -40,7 +40,7 @@
 node tests/test_translator.mjs
 node tests/test_trade_integration.mjs
 
-# 打包发布用 zip（输出至 dist/poe2-ninja-zh-v<version>.zip）
+# 打包发布用 zip（输出至 dist/poe2-zh-toolkit-v<version>.zip）
 python3 scripts/package_extension.py
 
 # PoE2 版本更新后同步 Ninja 词库

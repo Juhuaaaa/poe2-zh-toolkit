@@ -2,7 +2,7 @@
 
 最后更新：2026-12-23
 
-**PoE2 汉化助手（Ninja + 国际服市集）**（以下简称「本扩展」）重视用户隐私，遵循最小权限与本地处理原则。
+**PoE2 汉化工具箱 - Ninja & 国际服市集**（以下简称「本扩展」）重视用户隐私，遵循最小权限与本地处理原则。
 
 ## 简体中文
 
@@ -26,4 +26,4 @@
 
 ## 联系方式 / Contact
 
-如有隐私相关问题或建议，请通过 GitHub Issues 反馈：<https://github.com/Juhuaaaa/poe2-ninja-zh/issues>
+如有隐私相关问题或建议，请通过 GitHub Issues 反馈：<https://github.com/Juhuaaaa/poe2-zh-toolkit/issues>
