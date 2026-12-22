@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "PoE2 汉化工具箱 - Ninja & 国际服市集",
   "short_name": "PoE2 汉化工具箱",
-  "version": "1.1.0",
-  "description": "为 poe.ninja/poe2 与流放之路 2 国际服官方市集提供简体中文 / 繁體中文完整汉化，内置市集助手侧栏（汇率、收藏夹、词缀数值高亮）。",
+  "version": "1.2.0",
+  "description": "为 poe.ninja/poe2 与流放之路 2 国际服官方市集提供简体中文 / 繁體中文完整汉化，支持一键跳转国服市集快捷购买与悬浮双标签助手抽屉。",
   "permissions": [
     "storage",
     "activeTab"
@@ -35,6 +35,7 @@
       "js": [
         "src/normalizer.js",
         "src/translator.js",
+        "src/cn_trade_link.js",
         "src/content.js"
       ],
       "run_at": "document_idle"
@@ -46,7 +47,7 @@
         "https://www.pathofexile2.com/trade/*"
       ],
       "js": [
-        "trade/content/lang.js"
+        "trade/src/bridge.js"
       ],
       "run_at": "document_start"
     },
@@ -57,12 +58,10 @@
         "https://www.pathofexile2.com/trade/*"
       ],
       "js": [
-        "trade/data/ui.js",
-        "trade/data/ui.tw.js",
-        "trade/data/poe2.js",
-        "trade/data/poe2.tw.js",
-        "trade/content/core.js",
-        "trade/content/main.js"
+        "trade/data/trade_zh_cn.js",
+        "trade/data/trade_zh_tw.js",
+        "trade/src/engine.js",
+        "trade/src/hook.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"
@@ -74,7 +73,7 @@
         "https://www.pathofexile2.com/trade/*"
       ],
       "js": [
-        "trade/content/highlight.js"
+        "trade/src/highlighter.js"
       ],
       "run_at": "document_idle"
     },
@@ -85,7 +84,7 @@
         "https://www.pathofexile2.com/trade/*"
       ],
       "js": [
-        "trade/panel/host.js"
+        "trade/widget/launcher.js"
       ],
       "run_at": "document_idle"
     }
@@ -102,11 +101,10 @@
     },
     {
       "resources": [
-        "trade/panel/panel.html",
-        "trade/panel/panel.css",
-        "trade/panel/panel.js",
-        "trade/panel/rates.js",
-        "trade/panel/bookmarks.js"
+        "trade/widget/drawer.html",
+        "trade/widget/drawer.css",
+        "trade/widget/drawer.js",
+        "trade/widget/rates.js"
       ],
       "matches": [
         "https://www.pathofexile.com/*",

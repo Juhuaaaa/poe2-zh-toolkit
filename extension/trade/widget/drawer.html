@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PoE2 汉化工具箱</title>
+  <link rel="stylesheet" href="drawer.css" />
+</head>
+<body>
+  <header class="dw-head">
+    <div class="dw-brand">
+      <div class="dw-emblem">译</div>
+      <div class="dw-brand-text">
+        <h1>PoE2 汉化工具箱</h1>
+        <span class="dw-badge">国际服市集</span>
+      </div>
+    </div>
+    <button type="button" id="closeBtn" class="dw-close" title="收起为悬浮球" aria-label="收起">×</button>
+  </header>
+
+  <nav class="dw-tabs" role="tablist">
+    <button type="button" class="dw-tab active" data-tab="overview" role="tab" aria-selected="true">概览与汇率</button>
+    <button type="button" class="dw-tab" data-tab="bookmarks" role="tab" aria-selected="false">查询收藏夹</button>
+  </nav>
+
+  <main class="dw-body">
+    <!-- Tab 1: Overview & Exchange Rates -->
+    <section class="dw-pane active" data-pane="overview">
+      <div class="card">
+        <div class="card-title">显示语言</div>
+        <div class="seg-3" role="group" aria-label="显示语言">
+          <button type="button" class="seg-item" data-lang="zh-CN">简体</button>
+          <button type="button" class="seg-item" data-lang="zh-TW">繁體</button>
+          <button type="button" class="seg-item" data-lang="off">原文</button>
+        </div>
+        <p class="card-hint">与 poe.ninja/poe2 实时同步，切换后自动刷新市集页面。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title">通货参考汇率</span>
+          <span id="rateUpdated" class="tiny-meta">未获取</span>
+        </div>
+        <div class="field-row">
+          <label for="leagueInput">赛季</label>
+          <input id="leagueInput" type="text" spellcheck="false" placeholder="Conquerors of Wraeclast" />
+        </div>
+        <button type="button" id="refreshRatesBtn" class="btn-gold">刷新实时汇率</button>
+        <p id="rateMsg" class="card-hint status" hidden></p>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">神圣 → 混沌</span>
+            <strong id="kpiD2C" class="kpi-val">—</strong>
+            <span class="kpi-unit">C</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">崇高 → 混沌</span>
+            <strong id="kpiE2C" class="kpi-val">—</strong>
+            <span class="kpi-unit">C</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">神圣 → 崇高</span>
+            <strong id="kpiD2E" class="kpi-val">—</strong>
+            <span class="kpi-unit">E</span>
+          </div>
+        </div>
+        <p class="card-hint">直连 poe.ninja 国际服经济接口，结果本地缓存 15 分钟。</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">快捷设置</div>
+        <label class="switch-row">
+          <span>词缀数值高亮</span>
+          <input type="checkbox" id="highlightSwitch" checked />
+        </label>
+        <div class="quick-links">
+          <a href="https://poe.ninja/poe2/builds" target="_blank" rel="noopener noreferrer" class="quick-link">打开 poe.ninja/poe2 构筑榜 ↗</a>
+          <a href="https://poe.ninja/poe2/economy" target="_blank" rel="noopener noreferrer" class="quick-link">打开 poe.ninja/poe2 经济物价 ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Saved Search Bookmarks -->
+    <section class="dw-pane" data-pane="bookmarks" hidden>
+      <div class="card">
+        <div class="bm-actions">
+          <button type="button" id="addBookmarkBtn" class="btn-gold">＋ 收藏当前搜索</button>
+          <button type="button" id="addFolderBtn" class="btn-ghost">＋ 分组</button>
+        </div>
+        <input type="search" id="bmFilterInput" class="bm-search" placeholder="筛选收藏名称…" spellcheck="false" />
+        <div id="bmTree" class="bm-tree"></div>
+        <p id="bmEmpty" class="card-hint" hidden>暂无收藏。调整好市集条件后点击「收藏当前搜索」即可保存。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dw-foot">
+    <span>MIT 开源 · 纯本地词库</span>
+    <span class="dw-ver" id="dwVersion">v—</span>
+  </footer>
+
+  <script src="rates.js"></script>
+  <script src="drawer.js"></script>
+</body>
+</html>

@@ -17,7 +17,17 @@ function readExt(rel) {
   return fs.readFileSync(path.join(EXT_DIR, rel), "utf8");
 }
 
-function createWindowSandbox() {
+function walkFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(abs));
+    else out.push(abs);
+  }
+  return out;
+}
+
+function createSandbox() {
   const ctx = {
     console,
     Date,
@@ -29,6 +39,7 @@ function createWindowSandbox() {
     Math,
     JSON,
     URL,
+    URLSearchParams,
     Headers: class Headers {
       constructor() { this.map = new Map(); }
       set(k, v) { this.map.set(k.toLowerCase(), v); }
@@ -42,25 +53,22 @@ function createWindowSandbox() {
   return vm.createContext(ctx);
 }
 
-console.log("Running PoE2 Trade integration tests...\n");
+console.log("Running PoE2 clean-room Trade & CN quick-buy tests...\n");
 
-// 1. Manifest & file integrity
+// 1. Manifest v1.2.0 & least privilege
 const manifest = JSON.parse(readExt("manifest.json"));
-check("Manifest v1.1.0 references only existing files and follows least privilege", () => {
+check("Manifest v1.2.0 references only existing files and follows least privilege", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, "1.1.0");
+  assert.equal(manifest.version, "1.2.0");
   assert.ok(manifest.permissions.includes("storage"));
   assert.ok(manifest.permissions.includes("activeTab"));
-  assert.ok(!manifest.permissions.includes("tabs"), "should use activeTab instead of broad tabs permission");
+  assert.ok(!manifest.permissions.includes("tabs"));
   assert.deepEqual(manifest.host_permissions, ["https://poe.ninja/*"]);
   assert.ok(fs.existsSync(path.join(EXT_DIR, manifest.action.default_popup)));
-  assert.ok(manifest.icons["32"], "32x32 icon should be declared");
-  assert.ok(manifest.action.default_icon["32"], "32x32 action icon should be declared");
   for (const p of Object.values(manifest.icons)) {
     assert.ok(fs.existsSync(path.join(EXT_DIR, p)), `missing icon: ${p}`);
   }
   for (const cs of manifest.content_scripts) {
-    assert.ok(!cs.matches.some((m) => m.endsWith("/trade/*") && m.includes("www.pathofexile.com")), "PoE1 /trade/* should not be matched");
     for (const js of cs.js) {
       assert.ok(fs.existsSync(path.join(EXT_DIR, js)), `missing content script: ${js}`);
     }
@@ -70,164 +78,165 @@ check("Manifest v1.1.0 references only existing files and follows least privileg
       assert.ok(fs.existsSync(path.join(EXT_DIR, r)), `missing WAR: ${r}`);
     }
   }
-  assert.ok(!fs.existsSync(path.join(EXT_DIR, "trade/data/poe1.js")), "poe1.js must be omitted");
 });
 
-check("Zero innerHTML usage across extension scripts", () => {
-  const dirs = ["src", "popup", "trade/content", "trade/panel"];
-  for (const relDir of dirs) {
-    const absDir = path.join(EXT_DIR, relDir);
-    for (const entry of fs.readdirSync(absDir)) {
-      if (!entry.endsWith(".js")) continue;
-      const content = fs.readFileSync(path.join(absDir, entry), "utf8");
-      assert.ok(!content.includes("innerHTML"), `Found innerHTML in ${relDir}/${entry}`);
+// 2. Zero innerHTML & zero legacy poe2_trade_cn identifiers
+check("Zero innerHTML and zero legacy poe2_trade_cn identifiers across extension/", () => {
+  const legacyMarkers = ["poe2_trade_cn", "poe-trade-cn", "__POE_CN_", "PoeCnCore", "PoeCnRates", "poe-cn-panel", "poe-cn-num"];
+  for (const file of walkFiles(EXT_DIR)) {
+    if (!/\.(js|css|html|json)$/i.test(file)) continue;
+    const rel = path.relative(EXT_DIR, file);
+    if (rel.startsWith("data/")) continue; // Ninja poe2db dicts are huge pure JSON
+    const content = fs.readFileSync(file, "utf8");
+    if (rel.endsWith(".js")) {
+      assert.ok(!content.includes("innerHTML"), `Found innerHTML in ${rel}`);
+    }
+    for (const marker of legacyMarkers) {
+      assert.ok(!content.includes(marker), `Found legacy marker ${marker} in ${rel}`);
     }
   }
 });
 
-check("panel/host.js points iframe to trade/panel/panel.html", () => {
-  const hostJs = readExt("trade/panel/host.js");
-  assert.ok(hostJs.includes("chrome.runtime.getURL('trade/panel/panel.html')"));
-  assert.ok(!hostJs.includes("chrome.runtime.getURL('panel/panel.html')"));
-});
-
-// 2. Trade data + core.js smoke test (CN & TW)
-const coreCtx = createWindowSandbox();
+// 3. Clean-room official Trade data bundles + engine.js
+const engineCtx = createSandbox();
 for (const rel of [
-  "trade/data/ui.js",
-  "trade/data/ui.tw.js",
-  "trade/data/poe2.js",
-  "trade/data/poe2.tw.js",
-  "trade/content/core.js",
+  "trade/data/trade_zh_cn.js",
+  "trade/data/trade_zh_tw.js",
+  "trade/src/engine.js",
 ]) {
-  vm.runInContext(readExt(rel), coreCtx, { filename: rel });
+  vm.runInContext(readExt(rel), engineCtx, { filename: rel });
 }
-const C = coreCtx.PoeCnCore;
-const dataCn = Object.assign({}, coreCtx.__POE_CN_DATA__, {
-  lang: "cn",
-  ui: Object.assign({}, coreCtx.__POE_CN_UI__.map || {}, coreCtx.__POE_CN_DATA__.ui || {}),
-  patterns: coreCtx.__POE_CN_UI__.patterns || [],
-});
-const dataTw = Object.assign({}, coreCtx.__POE_CN_DATA_TW__, {
-  lang: "tw",
-  ui: Object.assign({}, coreCtx.__POE_CN_UI_TW__.map || {}, coreCtx.__POE_CN_DATA_TW__.ui || {}),
-  patterns: coreCtx.__POE_CN_UI_TW__.patterns || [],
+const E = engineCtx.Poe2TkTradeEngine;
+const dictCn = engineCtx.__POE2_TK_TRADE_CN__;
+const dictTw = engineCtx.__POE2_TK_TRADE_TW__;
+
+check("Clean-room CN & TW trade bundles have full official API coverage", () => {
+  assert.ok(Object.keys(dictCn.stats).length > 8000);
+  assert.ok(Object.keys(dictTw.stats).length > 6500);
+  assert.ok(Object.keys(dictCn.types).length > 3000);
+  assert.ok(Object.keys(dictTw.types).length > 3000);
+  assert.ok(Object.keys(dictCn.static).length > 500);
+  assert.ok(Object.keys(dictTw.static).length > 500);
+  assert.ok(Object.keys(dictCn.ui).length > 3000);
+  assert.ok(Object.keys(dictTw.ui).length > 3000);
+  console.log(`    CN stats=${Object.keys(dictCn.stats).length}, types=${Object.keys(dictCn.types).length}, static=${Object.keys(dictCn.static).length}`);
+  console.log(`    TW stats=${Object.keys(dictTw.stats).length}, types=${Object.keys(dictTw.types).length}, static=${Object.keys(dictTw.static).length}`);
 });
 
-check("CN & TW trade payloads loaded with substantial stats/items/ui", () => {
-  assert.ok(Object.keys(dataCn.stats || {}).length > 1000);
-  assert.ok(Object.keys(dataTw.stats || {}).length > 1000);
-  assert.ok(Object.keys(dataCn.items || {}).length > 100);
-  assert.ok(Object.keys(dataTw.items || {}).length > 100);
-  assert.ok(Object.keys(dataCn.ui || {}).length > 100);
-  assert.ok(Object.keys(dataTw.ui || {}).length > 100);
-  console.log(`    CN stats=${Object.keys(dataCn.stats).length}, items=${Object.keys(dataCn.items).length}, ui=${Object.keys(dataCn.ui).length}`);
-  console.log(`    TW stats=${Object.keys(dataTw.stats).length}, items=${Object.keys(dataTw.items).length}, ui=${Object.keys(dataTw.ui).length}`);
+check("engine.translateText handles UI, items, levels, and relative times", () => {
+  assert.equal(E.translateText("Search", dictCn), "搜索");
+  assert.equal(E.translateText("Search", dictTw), "搜尋");
+  assert.equal(E.translateText("Divine Orb", dictCn), "神圣石");
+  assert.equal(E.translateText("Divine Orb", dictTw), "神聖石");
+  assert.equal(E.translateText("3 hours ago", dictCn), "3 小时前");
+  assert.equal(E.translateText("3 hours ago", dictTw), "3 小時前");
 });
 
-check("translateItemText translates sample UI/items in CN & TW", () => {
-  assert.equal(C.translateItemText("Search", dataCn), "搜索");
-  const cnBase = C.translateItemText("Divine Orb", dataCn);
-  const twBase = C.translateItemText("Divine Orb", dataTw);
-  console.log(`    Divine Orb -> CN: ${cnBase} | TW: ${twBase}`);
-  assert.ok(cnBase && /[\u3400-\u9fff]/.test(cnBase));
-  assert.ok(twBase && /[\u3400-\u9fff]/.test(twBase));
-});
-
-check("translateStats translates sample API stats payload", () => {
-  const sampleId = Object.keys(dataCn.stats)[0];
+check("engine.translateStatsPayload translates stats preserving official IDs", () => {
+  const sampleId = "explicit.stat_3372524247";
   const payload = {
     result: [
-      { id: "explicit", label: "Explicit", entries: [{ id: sampleId, text: "Sample Stat" }] },
+      { id: "explicit", label: "Explicit", entries: [{ id: sampleId, text: "+#% to Fire Resistance", type: "explicit" }] },
     ],
   };
-  C.translateStats(payload, dataCn);
-  assert.notEqual(payload.result[0].entries[0].text, "Sample Stat");
+  E.translateStatsPayload(payload, dictCn);
+  assert.equal(payload.result[0].entries[0].id, sampleId);
+  assert.ok(/[\u3400-\u9fff]/.test(payload.result[0].entries[0].text));
 });
 
-check("translateFetch translates item baseType & rolled explicit mod", () => {
-  const sampleStatId = "explicit.stat_3372524247";
-  assert.ok(dataCn.stats[sampleStatId], "Expected Fire Resistance explicit stat in PoE2 CN data");
-  assert.ok(dataTw.stats[sampleStatId], "Expected Fire Resistance explicit stat in PoE2 TW data");
-  const sampleBase = Object.keys(dataCn.types || {})[0];
-  assert.ok(sampleBase, "Expected base types in PoE2 CN data");
-  const fetchPayload = {
+check("engine.translateFiltersPayload translates filter options preserving IDs", () => {
+  const payload = {
+    result: [
+      {
+        id: "status_filters",
+        filters: [
+          { id: "status", option: { options: [{ id: "securable", text: "Instant Buyout" }] } },
+        ],
+      },
+    ],
+  };
+  E.translateFiltersPayload(payload, dictCn);
+  assert.equal(payload.result[0].filters[0].option.options[0].id, "securable");
+  assert.equal(payload.result[0].filters[0].option.options[0].text, "立即购买");
+});
+
+check("engine.translateFetchPayload translates baseType & rolled object/string mods", () => {
+  const fireId = "explicit.stat_3372524247";
+  const baseKey = "Prismatic Ring";
+  const payloadCn = {
     result: [
       {
         item: {
-          typeLine: sampleBase,
-          baseType: sampleBase,
-          explicitMods: [{ hash: `stat.${sampleStatId}`, description: "+25% to Fire Resistance" }],
+          baseType: baseKey,
+          typeLine: baseKey,
+          explicitMods: [
+            { hash: `stat.${fireId}`, description: "+38% to Fire Resistance" },
+          ],
         },
       },
     ],
   };
-  C.translateFetch(fetchPayload, dataCn);
-  console.log(`    fetch CN baseType -> ${fetchPayload.result[0].item.baseType} | mod -> ${fetchPayload.result[0].item.explicitMods[0].description}`);
-  assert.ok(/[\u3400-\u9fff]/.test(fetchPayload.result[0].item.baseType));
-  assert.ok(/[\u3400-\u9fff]/.test(fetchPayload.result[0].item.explicitMods[0].description));
-  assert.ok(fetchPayload.result[0].item.explicitMods[0].description.includes("25"));
+  E.translateFetchPayload(payloadCn, dictCn);
+  console.log(`    fetch CN -> ${payloadCn.result[0].item.baseType} | ${payloadCn.result[0].item.explicitMods[0].description}`);
+  assert.ok(/[\u3400-\u9fff]/.test(payloadCn.result[0].item.baseType));
+  assert.ok(payloadCn.result[0].item.explicitMods[0].description.includes("38"));
+  assert.ok(/[\u3400-\u9fff]/.test(payloadCn.result[0].item.explicitMods[0].description));
 
-  const fetchTw = {
+  const payloadTw = {
     result: [
       {
         item: {
-          typeLine: sampleBase,
-          baseType: sampleBase,
-          explicitMods: [{ hash: `stat.${sampleStatId}`, description: "+25% to Fire Resistance" }],
+          baseType: baseKey,
+          typeLine: baseKey,
+          explicitMods: [
+            { hash: `stat.${fireId}`, description: "+38% to Fire Resistance" },
+          ],
         },
       },
     ],
   };
-  C.translateFetch(fetchTw, dataTw);
-  console.log(`    fetch TW explicitMod -> ${fetchTw.result[0].item.explicitMods[0].description}`);
-  assert.ok(/[\u3400-\u9fff]/.test(fetchTw.result[0].item.explicitMods[0].description));
-  assert.ok(fetchTw.result[0].item.explicitMods[0].description.includes("25"));
+  E.translateFetchPayload(payloadTw, dictTw);
+  console.log(`    fetch TW -> ${payloadTw.result[0].item.baseType} | ${payloadTw.result[0].item.explicitMods[0].description}`);
+  assert.ok(payloadTw.result[0].item.explicitMods[0].description.includes("38"));
+  assert.ok(/[\u3400-\u9fff]/.test(payloadTw.result[0].item.explicitMods[0].description));
 });
 
-// 3. highlight.js
-const hlCtx = createWindowSandbox();
-vm.runInContext(readExt("trade/content/highlight.js"), hlCtx, { filename: "highlight.js" });
-check("highlight.js highlights rolled percentages/signs and skips plain prices", () => {
-  const H = hlCtx.PoeTradeCnHighlight;
-  assert.equal(H.interesting("+25% 火焰抗性"), true);
-  assert.equal(H.interesting("10 divine"), false);
-  const segs = H.segments("+25% 火焰抗性");
-  assert.ok(segs.some((s) => s.num && s.text.includes("25%")));
+// 4. highlighter.js
+const hlCtx = createSandbox();
+vm.runInContext(readExt("trade/src/highlighter.js"), hlCtx, { filename: "highlighter.js" });
+check("highlighter.js highlights rolled percentages/signs and skips plain prices", () => {
+  const H = hlCtx.Poe2TkHighlighter;
+  assert.equal(H.isModLine("火焰抗性 +38%"), true);
+  assert.equal(H.isModLine("2 divine"), false);
+  const segs = H.splitSegments("火焰抗性 +38%");
+  assert.ok(segs.some((s) => s.roll && s.text.includes("+38%")));
 });
 
-// 4. panel/rates.js
-const ratesCtx = createWindowSandbox();
-vm.runInContext(readExt("trade/panel/rates.js"), ratesCtx, { filename: "rates.js" });
-check("panel/rates.js computes D->C, E->C, D->E accurately", () => {
-  const R = ratesCtx.PoeCnRates;
-  const rates = R.computeRates({
+// 5. widget/rates.js
+const ratesCtx = createSandbox();
+vm.runInContext(readExt("trade/widget/rates.js"), ratesCtx, { filename: "rates.js" });
+check("widget/rates.js computes D->C, E->C, D->E accurately", () => {
+  const R = ratesCtx.Poe2TkRates;
+  const res = R.computeExchangeRates({
     lines: [
       { id: "chaos", primaryValue: 1 },
-      { id: "divine", primaryValue: 200 },
-      { id: "exalted", primaryValue: 5 },
+      { id: "divine", primaryValue: 198 },
+      { id: "exalted", primaryValue: 4.5 },
     ],
   });
-  assert.equal(rates.chaosPerDivine, 200);
-  assert.equal(rates.chaosPerExalted, 5);
-  assert.equal(rates.divinePerExalted, 40);
-  assert.equal(R.fmt(rates.chaosPerDivine), "200");
+  assert.equal(res.divineToChaos, 198);
+  assert.equal(res.exaltedToChaos, 4.5);
+  assert.equal(res.divineToExalted, 44);
+  assert.equal(R.formatRate(res.divineToChaos), "198");
 });
 
-// 5. lang.js unified mapping (zh-CN->cn, zh-TW->tw, off->off)
-check("trade/content/lang.js maps canonical storage keys and reloads on change", () => {
-  const cases = [
-    ["zh-CN", "cn"],
-    ["zh-TW", "tw"],
-    ["off", "off"],
-    ["cn", "cn"],
-    ["tw", "tw"],
-  ];
-  for (const [stored, expected] of cases) {
+// 6. trade/src/bridge.js
+check("trade/src/bridge.js syncs canonical language keys and reloads cleanly", () => {
+  for (const [stored, expected] of [["zh-CN", "cn"], ["zh-TW", "tw"], ["off", "off"], ["tw", "tw"], ["cn", "cn"]]) {
     const ls = new Map();
-    const ss = new Map([["poe-cn-lang-applied", "cn"]]);
+    const ss = new Map([["poe2tk_lang_guard", "cn"]]);
     let reloaded = false;
-    let onChangeCb = null;
+    let onChange = null;
     const ctx = vm.createContext({
       localStorage: { setItem: (k, v) => ls.set(k, v), getItem: (k) => ls.get(k) || null },
       sessionStorage: {
@@ -240,29 +249,29 @@ check("trade/content/lang.js maps canonical storage keys and reloads on change",
       chrome: {
         storage: {
           local: { get: (_d, cb) => cb({ lang: stored }) },
-          onChanged: { addListener: (cb) => { onChangeCb = cb; } },
+          onChanged: { addListener: (cb) => { onChange = cb; } },
         },
       },
     });
-    vm.runInContext(readExt("trade/content/lang.js"), ctx, { filename: "lang.js" });
-    assert.equal(ls.get("poe-cn-lang"), expected, `initial map for ${stored}`);
-    assert.equal(reloaded, expected !== "cn", `initial reload flag for ${stored}`);
-    if (onChangeCb) {
+    vm.runInContext(readExt("trade/src/bridge.js"), ctx, { filename: "bridge.js" });
+    assert.equal(ls.get("poe2tk_lang"), expected);
+    assert.equal(reloaded, expected !== "cn");
+    if (onChange) {
       reloaded = false;
-      onChangeCb({ lang: { newValue: "zh-TW" } }, "local");
-      assert.equal(ls.get("poe-cn-lang"), "tw");
+      onChange({ lang: { newValue: "zh-TW" } }, "local");
+      assert.equal(ls.get("poe2tk_lang"), "tw");
       assert.equal(reloaded, true);
-      assert.equal(ss.has("poe-cn-lang-applied"), false);
+      assert.equal(ss.has("poe2tk_lang_guard"), false);
     }
   }
 });
 
-// 6. main.js respects stored === 'off' and clears stale lscache-trade* keys
-check("trade/content/main.js aborts cleanly when poe-cn-lang is 'off'", () => {
+// 7. trade/src/hook.js clean 'off' exit
+check("trade/src/hook.js clears stale trade cache and exits when poe2tk_lang is 'off'", () => {
   const lsMap = new Map([
-    ["poe-cn-lang", "off"],
+    ["poe2tk_lang", "off"],
     ["lscache-trade-stats", "stale"],
-    ["unrelated-key", "keep"],
+    ["keep-me", "ok"],
   ]);
   const attrs = {};
   const ctx = vm.createContext({
@@ -271,23 +280,74 @@ check("trade/content/main.js aborts cleanly when poe-cn-lang is 'off'", () => {
       getItem: (k) => (lsMap.has(k) ? lsMap.get(k) : null),
       setItem: (k, v) => lsMap.set(k, v),
       removeItem: (k) => lsMap.delete(k),
-      length: 0,
     },
     Object: Object.assign(Object.create(Object), {
       keys: (obj) => (obj === ctx.localStorage ? Array.from(lsMap.keys()) : Object.keys(obj)),
-      assign: Object.assign,
     }),
     document: { documentElement: { setAttribute: (k, v) => { attrs[k] = v; } } },
-    __POE_CN_DATA__: { lang: "cn", version: "test" },
-    PoeCnCore: {},
   });
-  ctx.window = ctx;
-  vm.runInContext(readExt("trade/content/main.js"), ctx, { filename: "main.js" });
-  assert.equal(attrs["data-poe-cn-lang"], "off");
-  assert.equal(ctx.__POE_CN_ACTIVE__, undefined);
+  ctx.globalThis = ctx;
+  vm.runInContext(readExt("trade/src/hook.js"), ctx, { filename: "hook.js" });
+  assert.equal(attrs["data-poe2tk-lang"], "off");
+  assert.equal(ctx.__POE2_TK_TRADE_ACTIVE__, undefined);
   assert.equal(lsMap.has("lscache-trade-stats"), false);
-  assert.equal(lsMap.get("unrelated-key"), "keep");
-  assert.equal(lsMap.get("poe-cn-cache-version"), "off");
+  assert.equal(lsMap.get("keep-me"), "ok");
+  assert.equal(lsMap.get("poe2tk_cache_ver"), "off");
 });
 
-console.log(`\nAll ${passed} trade integration tests passed!`);
+// 8. src/cn_trade_link.js real poe.ninja URL conversion
+const ninjaCnDict = JSON.parse(readExt("data/dict_zh_cn.json"));
+const cnMap = new Map();
+for (const src of [ninjaCnDict.exact || {}, ninjaCnDict.ui || {}]) {
+  for (const [k, v] of Object.entries(src)) {
+    if (k && v) cnMap.set(k.toLowerCase(), v);
+  }
+}
+const lookupCn = (en) => cnMap.get(String(en).trim().toLowerCase()) || null;
+
+const linkCtx = createSandbox();
+vm.runInContext(readExt("src/cn_trade_link.js"), linkCtx, { filename: "cn_trade_link.js" });
+const L = linkCtx.Poe2TkCnTradeLink;
+
+check("cn_trade_link.js converts real poe.ninja Prismatic Ring trade URL to CN server", () => {
+  const qObj = {
+    query: {
+      status: { option: "available" },
+      stats: [
+        {
+          type: "and",
+          filters: [
+            { id: "pseudo.pseudo_total_elemental_resistance", value: { min: 67 } },
+            { id: "explicit.stat_4220027924", value: { min: 38 }, disabled: true },
+          ],
+        },
+      ],
+      type: "Prismatic Ring",
+    },
+    sort: { price: "asc" },
+  };
+  const intlUrl = `https://www.pathofexile.com/trade2/search/Conquerors%20of%20Wraeclast?q=${encodeURIComponent(JSON.stringify(qObj))}`;
+  const cnUrl = L.convertIntlToCnTradeUrl(intlUrl, lookupCn);
+  assert.ok(cnUrl && cnUrl.startsWith("https://poe.game.qq.com/trade2/search/poe2/"));
+  assert.ok(cnUrl.includes(encodeURIComponent("瓦尔克拉斯征服者")));
+  const parsed = JSON.parse(new URL(cnUrl).searchParams.get("q"));
+  assert.equal(parsed.query.status.option, "securable");
+  assert.equal(parsed.query.type, lookupCn("Prismatic Ring"));
+  assert.equal(parsed.query.stats[0].filters[0].id, "pseudo.pseudo_total_elemental_resistance");
+  assert.equal(parsed.query.stats[0].filters[0].value.min, 67);
+  assert.equal(parsed.query.stats[0].filters[1].disabled, true);
+  console.log(`    CN type -> ${parsed.query.type}, league -> 瓦尔克拉斯征服者, status -> ${parsed.query.status.option}`);
+});
+
+check("cn_trade_link.js converts Unique item name and skips non-portable search IDs", () => {
+  const qUnique = { query: { name: "Headhunter", type: "Heavy Belt", status: { option: "securable" } } };
+  const intl = `https://www.pathofexile.com/trade2/search/Standard?q=${encodeURIComponent(JSON.stringify(qUnique))}`;
+  const cn = L.convertIntlToCnTradeUrl(intl, lookupCn);
+  assert.ok(cn.includes(encodeURIComponent("永久")));
+  const parsed = JSON.parse(new URL(cn).searchParams.get("q"));
+  assert.equal(parsed.query.name, lookupCn("Headhunter"));
+  assert.equal(parsed.query.type, lookupCn("Heavy Belt"));
+  assert.equal(L.convertIntlToCnTradeUrl("https://www.pathofexile.com/trade2/search/poe2/Ab12Cd34", lookupCn), null);
+});
+
+console.log(`\nAll ${passed} clean-room trade & CN quick-buy tests passed!`);

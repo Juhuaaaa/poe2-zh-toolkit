@@ -49,6 +49,114 @@
   const translatedInlineEls = new Set();
   const placeholderState = new WeakMap(); // InputEl -> { original, translated }
   const translatedPlaceholders = new Set();
+  const injectedCnTradeLinks = new Set();
+  let cnNameLookup = null;
+  let cnLookupPromise = null;
+
+  function ensureCnNameLookup() {
+    if (cnNameLookup) return Promise.resolve(cnNameLookup);
+    if (cnLookupPromise) return cnLookupPromise;
+    cnLookupPromise = (async () => {
+      try {
+        let dict = dictCache.get("zh-CN");
+        if (!dict) {
+          const resp = await fetch(dictUrlFor("zh-CN"));
+          if (!resp.ok) return null;
+          dict = await resp.json();
+          dictCache.set("zh-CN", dict);
+        }
+        const map = new Map();
+        const sources = [dict.exact || {}, dict.ui || {}];
+        for (const src of sources) {
+          for (const [k, v] of Object.entries(src)) {
+            if (k && v) map.set(k.toLowerCase(), v);
+          }
+        }
+        cnNameLookup = (en) => (en ? map.get(String(en).trim().toLowerCase()) || null : null);
+        return cnNameLookup;
+      } catch {
+        return null;
+      }
+    })();
+    return cnLookupPromise;
+  }
+
+  function injectCnTradeLinkForAnchor(anchor) {
+    const conv = globalThis.Poe2TkCnTradeLink;
+    if (!conv || !anchor || !anchor.getAttribute) return;
+    if (anchor.getAttribute("data-poe2tk-cn-trade") === "1") return;
+    const href = anchor.href || anchor.getAttribute("href") || "";
+    if (!href) return;
+    if (!cnNameLookup) {
+      ensureCnNameLookup().then((fn) => {
+        if (fn && activeTranslator && anchor.isConnected) {
+          injectCnTradeLinkForAnchor(anchor);
+        }
+      });
+      return;
+    }
+    const cnUrl = conv.convertIntlToCnTradeUrl(href, cnNameLookup);
+    if (!cnUrl) return;
+
+    const existing = anchor.nextElementSibling;
+    if (existing && existing.getAttribute && existing.getAttribute("data-poe2tk-cn-trade") === "1") {
+      if (existing.getAttribute("href") !== cnUrl) {
+        existing.setAttribute("href", cnUrl);
+      }
+      return;
+    }
+
+    const cnLink = document.createElement("a");
+    cnLink.href = cnUrl;
+    cnLink.target = "_blank";
+    cnLink.rel = "noopener noreferrer";
+    cnLink.textContent = "国服市集";
+    cnLink.title = "在国服官方市集 (poe.game.qq.com) 搜索同款词缀装备";
+    cnLink.setAttribute("data-poe2tk-cn-trade", "1");
+    cnLink.setAttribute("data-poe2zh-skip", "1");
+    cnLink.style.cssText = [
+      "display:inline-flex",
+      "align-items:center",
+      "justify-content:center",
+      "margin-left:6px",
+      "padding:3px 9px",
+      "border-radius:6px",
+      "border:1px solid #8c6f3b",
+      "background:linear-gradient(180deg,rgba(200,168,107,.24),rgba(148,116,58,.18))",
+      "color:#f3d896",
+      "font-size:12px",
+      "font-weight:600",
+      "line-height:1.4",
+      "text-decoration:none",
+      "white-space:nowrap",
+      "vertical-align:middle",
+      "cursor:pointer",
+    ].join(";");
+    cnLink.addEventListener("mouseenter", () => {
+      cnLink.style.borderColor = "#f0d28b";
+      cnLink.style.background = "linear-gradient(180deg,rgba(200,168,107,.36),rgba(148,116,58,.26))";
+    });
+    cnLink.addEventListener("mouseleave", () => {
+      cnLink.style.borderColor = "#8c6f3b";
+      cnLink.style.background = "linear-gradient(180deg,rgba(200,168,107,.24),rgba(148,116,58,.18))";
+    });
+    anchor.insertAdjacentElement("afterend", cnLink);
+    injectedCnTradeLinks.add(cnLink);
+  }
+
+  function scanCnTradeLinks(root) {
+    if (!root || !globalThis.Poe2TkCnTradeLink) return;
+    const selector = 'a[href*="pathofexile.com/trade2/"],a[href*="pathofexile2.com/trade/"]';
+    if (root.nodeType === Node.ELEMENT_NODE && root.matches && root.matches(selector)) {
+      injectCnTradeLinkForAnchor(root);
+    }
+    if (root.querySelectorAll) {
+      const links = root.querySelectorAll(selector);
+      for (let i = 0; i < links.length; i++) {
+        injectCnTradeLinkForAnchor(links[i]);
+      }
+    }
+  }
 
   function isPoe2Page() {
     return location.pathname === "/poe2" || location.pathname.startsWith("/poe2/");
@@ -285,7 +393,10 @@
     if (root.nodeType === Node.ELEMENT_NODE) {
       if (root.tagName === "INPUT") translateInputPlaceholder(root);
       if (shouldSkipElement(root)) return;
+      scanCnTradeLinks(root);
       if (tryTranslateInlineContainer(root)) return;
+    } else if (root.nodeType === Node.DOCUMENT_NODE) {
+      scanCnTradeLinks(root);
     }
 
     const walker = document.createTreeWalker(
@@ -351,6 +462,13 @@
         placeholderState.delete(el);
       }
       translatedPlaceholders.clear();
+
+      for (const el of injectedCnTradeLinks) {
+        if (el && el.isConnected) {
+          el.remove();
+        }
+      }
+      injectedCnTradeLinks.clear();
 
       for (const node of translatedTextNodes) {
         const st = textState.get(node);
