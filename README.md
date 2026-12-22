@@ -14,12 +14,34 @@
 
 > 说明：仅集成 PoE2 部分，未包含 PoE1 市集数据与 `/trade/*` 匹配规则以保持扩展精简。
 
-## 安装与更新（Chrome / Edge 本地加载）
+## 安装与使用（Chrome / Edge）
 
-1. 打开 `edge://extensions/` 或 `chrome://extensions/`。
-2. 开启右上角 **「开发者模式」**。
-3. 点击 **「加载已解压的扩展程序」**，选择 `/Users/ahao/Project/poe2-ninja-zh/extension`。
-4. 更新代码后，点击扩展卡片上的 **「重新加载」**，然后刷新已打开的 `poe.ninja/poe2` 与官方市集标签页。
+### 方式一：下载 Release 压缩包（推荐）
+
+1. 前往 [Releases 页面](https://github.com/Juhuaaaa/poe2-zh-toolkit/releases/latest) 下载最新的 `poe2-zh-toolkit-v*.zip`。
+2. 将压缩包解压到一个**不会被误删的固定文件夹**（例如 `D:\Tools\poe2-zh-toolkit` 或 `~/Extensions/poe2-zh-toolkit`，确认里面直接有 `manifest.json`）。
+3. 打开浏览器扩展管理页面：
+   - Edge：`edge://extensions/`
+   - Chrome：`chrome://extensions/`
+4. 开启右上角 **「开发者模式」**（Edge 在左侧或右上角）。
+5. 点击 **「加载解压缩的扩展」 / 「加载已解压的扩展程序」**，选择刚刚解压出来的文件夹。
+6. 刷新已打开的 [poe.ninja/poe2](https://poe.ninja/poe2) 或 PoE2 国际服官方市集页面即可生效。
+
+### 方式二：从源码加载（开发者）
+
+```bash
+git clone https://github.com/Juhuaaaa/poe2-zh-toolkit.git
+```
+
+然后在扩展管理页开启「开发者模式」，点击「加载已解压的扩展程序」，选择仓库内的 `extension` 目录。
+
+### 切换语言与使用提示
+
+- 点击浏览器工具栏上的扩展图标，可在 **「简体中文 / 繁體中文 / 关闭翻译（原文）」** 间切换，双站同步生效。
+  - `poe.ninja/poe2`：零刷新即时切换。
+  - 官方市集：切换后自动刷新一次当前市集页面；右侧「市集」竖条可展开/收起助手侧栏（收藏夹、实时汇率、词缀数值高亮）。
+- **如何更新**：下载新版 zip 覆盖原解压目录（或执行 `git pull`），在扩展管理页点击该插件卡片上的 **「重新加载」**，再刷新对应网页即可。
+- 如之前单独装过其他 PoE2 市集汉化扩展，建议先停用，避免脚本冲突。
 
 ## 目录结构
 
