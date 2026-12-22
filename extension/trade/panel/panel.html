@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>市集助手</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="head">
+    <span class="sigil">流</span>
+    <div>
+      <h1>市集助手</h1>
+      <p class="sub" id="realm">PoE 2 · 国际服</p>
+    </div>
+  </header>
+
+  <main>
+    <section class="block">
+      <h2 class="b-title">语言</h2>
+      <div class="seg" role="group" aria-label="语言">
+        <button type="button" data-lang="cn" class="segbtn">简体</button>
+        <button type="button" data-lang="tw" class="segbtn">繁體</button>
+      </div>
+      <p class="hint">切换后自动刷新市集页面</p>
+    </section>
+
+    <section class="block">
+      <div class="b-head">
+        <h2 class="b-title">收藏夹</h2>
+        <button id="bmAddFolder" type="button" class="mini">＋ 新建文件夹</button>
+      </div>
+      <button id="bmAddCurrent" type="button" class="primary">＋ 收藏当前查询</button>
+      <div id="bmList" class="bm-list"></div>
+      <p id="bmEmpty" class="hint" hidden>还没有收藏。点上方按钮收藏当前市集查询，或先建个文件夹。</p>
+      <p class="hint">拖动左侧手柄调整顺序或移入文件夹；双击名称改名；点收藏项打开对应查询。</p>
+    </section>
+
+    <section class="block">
+      <h2 class="b-title">汇率</h2>
+      <label class="field">
+        <span>赛季</span>
+        <input id="league" type="text" spellcheck="false" placeholder="Standard">
+      </label>
+      <button id="refresh" type="button" class="primary">从 poe.ninja 更新汇率</button>
+      <p id="rateStatus" class="hint">尚未获取市场数据</p>
+      <dl class="rates">
+        <div><dt>神圣石 D</dt><dd><b id="d2c">—</b> 混沌石</dd></div>
+        <div><dt>崇高石 E</dt><dd><b id="e2c">—</b> 混沌石</dd></div>
+        <div><dt>神圣石 D</dt><dd><b id="d2e">—</b> 崇高石</dd></div>
+      </dl>
+      <p class="hint">数据来自 poe.ninja 国际服经济页；点击更新后缓存 15 分钟。</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <label class="toggle">
+      <input type="checkbox" id="hlToggle" checked>
+      <span>数值高亮</span>
+    </label>
+    <span class="version">v<span id="version">—</span></span>
+  </footer>
+
+  <script src="rates.js"></script>
+  <script src="bookmarks.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

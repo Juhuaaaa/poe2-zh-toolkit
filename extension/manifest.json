@@ -1,0 +1,117 @@
+{
+  "manifest_version": 3,
+  "name": "PoE2 汉化助手（Ninja + 国际服市集）",
+  "version": "1.1.0",
+  "description": "为 poe.ninja/poe2 与流放之路 2 国际服官方市集提供简体中文 / 繁體中文完整汉化，内置市集助手侧栏（汇率、收藏夹、词缀数值高亮）。",
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://poe.ninja/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "PoE2 汉化助手",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://poe.ninja/*"
+      ],
+      "js": [
+        "src/normalizer.js",
+        "src/translator.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2/*",
+        "https://pathofexile2.com/trade/*",
+        "https://www.pathofexile2.com/trade/*"
+      ],
+      "js": [
+        "trade/content/lang.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2/*",
+        "https://pathofexile2.com/trade/*",
+        "https://www.pathofexile2.com/trade/*"
+      ],
+      "js": [
+        "trade/data/ui.js",
+        "trade/data/ui.tw.js",
+        "trade/data/poe2.js",
+        "trade/data/poe2.tw.js",
+        "trade/content/core.js",
+        "trade/content/main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2/*",
+        "https://pathofexile2.com/trade/*",
+        "https://www.pathofexile2.com/trade/*"
+      ],
+      "js": [
+        "trade/content/highlight.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2/*",
+        "https://pathofexile2.com/trade/*",
+        "https://www.pathofexile2.com/trade/*"
+      ],
+      "js": [
+        "trade/panel/host.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "data/dict_zh_cn.json",
+        "data/dict_zh_tw.json"
+      ],
+      "matches": [
+        "https://poe.ninja/*"
+      ]
+    },
+    {
+      "resources": [
+        "trade/panel/panel.html",
+        "trade/panel/panel.css",
+        "trade/panel/panel.js",
+        "trade/panel/rates.js",
+        "trade/panel/bookmarks.js"
+      ],
+      "matches": [
+        "https://www.pathofexile.com/*",
+        "https://pathofexile2.com/*",
+        "https://www.pathofexile2.com/*"
+      ]
+    }
+  ]
+}
