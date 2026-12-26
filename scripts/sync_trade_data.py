@@ -205,6 +205,22 @@ TRADE_UI_CN: dict[str, str] = {
     "Desecrated": "渎灵",
     "Skill": "技能",
     "Grants Skill": "赋予技能",
+    "Flask": "药剂",
+    "Life Flask": "生命药剂",
+    "Mana Flask": "魔力药剂",
+    "Charm": "护符",
+    "Consumes {0} of {1} Charges on use": "使用时消耗 {0} / {1} 点充能",
+    "Currently has {0} Charges": "当前拥有 {0} 点充能",
+    "Recovers {0} Life over {1} Seconds": "在 {1} 秒内恢复 {0} 点生命",
+    "Recovers {0} Mana over {1} Seconds": "在 {1} 秒内恢复 {0} 点魔力",
+    "Lasts {0} Seconds": "持续 {0} 秒",
+    "History": "历史记录",
+    "Travel to Hideout": "传送至藏身处",
+    "Fee:": "手续费:",
+    "Fee": "手续费",
+    "No Mana Recovery": "无法回复魔力",
+    "Requires no charge to use": "使用时无需充能",
+    "Cannot be used more than once per second": "每秒最多只能使用一次",
 }
 
 TRADE_UI_TW: dict[str, str] = {
@@ -365,6 +381,22 @@ TRADE_UI_TW: dict[str, str] = {
     "Sanctum": "聖域",
     "Skill": "技能",
     "Grants Skill": "賦予技能",
+    "Flask": "藥劑",
+    "Life Flask": "生命藥劑",
+    "Mana Flask": "魔力藥劑",
+    "Charm": "護符",
+    "Consumes {0} of {1} Charges on use": "使用時消耗 {0} / {1} 充能",
+    "Currently has {0} Charges": "目前擁有 {0} 充能",
+    "Recovers {0} Life over {1} Seconds": "在 {1} 秒內回復 {0} 生命",
+    "Recovers {0} Mana over {1} Seconds": "在 {1} 秒內回復 {0} 魔力",
+    "Lasts {0} Seconds": "持續 {0} 秒",
+    "History": "歷史紀錄",
+    "Travel to Hideout": "傳送至藏身處",
+    "Fee:": "手續費:",
+    "Fee": "手續費",
+    "No Mana Recovery": "沒有魔力恢復",
+    "Requires no charge to use": "不需充能即可使用",
+    "Cannot be used more than once per second": "每秒最多只能使用一次",
 }
 
 
@@ -574,8 +606,12 @@ def build_lang_bundle(
             if om:
                 filter_options[fk] = om
 
-    # 5. Merge UI map + non-conflicting ninja UI/item fallbacks for DOM pass
+    # 5. Merge UI map + official league names + non-conflicting ninja UI/item fallbacks for DOM pass
     ui_map: dict[str, str] = dict(ui_base)
+    leagues_for_lang = (en_data.get("leagues_map") or {}).get(lang) or {}
+    for en_lg, zh_lg in leagues_for_lang.items():
+        if en_lg and zh_lg and CJK_RE.search(zh_lg):
+            ui_map[en_lg] = zh_lg
     for k, v in items_map.items():
         if k not in ui_map:
             ui_map[k] = v
@@ -590,7 +626,7 @@ def build_lang_bundle(
     bundle = {
         "meta": {
             "lang": "zh-TW" if lang == "tw" else "zh-CN",
-            "version": f"1.2.0-{today}",
+            "version": f"1.2.1-{today}",
             "generatedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
             "source": f"official-api-{lang}+poe2db",
             "counts": {

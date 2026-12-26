@@ -11,7 +11,7 @@
 进入 **Microsoft Partner Center → Microsoft Edge → 创建新扩展** 后，按左侧菜单依次填写：
 
 ### ① 程序包（Packages）
-- 上传文件：`poe2-zh-toolkit-v1.2.0.zip`（根目录直接包含 `manifest.json`，不含 `.DS_Store`）
+- 上传文件：`poe2-zh-toolkit-v1.2.1.zip`（根目录直接包含 `manifest.json`，不含 `.DS_Store`）
 
 ### ② 可用性（Availability）
 - **可见性**：`公开`（或先选 `隐藏` 仅自己通过链接测试）
@@ -101,7 +101,7 @@ Privacy & permissions justification:
 为 `poe.ninja/poe2` 和《流放之路 2》国际服官方市集提供简体中文 / 繁體中文界面与物品词缀本地化显示，并提供同体系的国服市集快捷跳转链接、汇率参考、查询收藏夹与词缀数值高亮辅助。
 
 ### 商店素材清单（位于 `dist/edge-store-assets/` 与 `~/Downloads/poe2-zh-toolkit-edge-store/`）
-- **扩展包**：`poe2-zh-toolkit-v1.2.0.zip`（根目录直接包含 `manifest.json`）
+- **扩展包**：`poe2-zh-toolkit-v1.2.1.zip`（根目录直接包含 `manifest.json`）
 - **Edge 商店徽标**：`store_logo_300x300.png`（300×300）
 - **宣传磁贴**：`promo_small_440x280.png`（440×280）
 - **商店截图**：

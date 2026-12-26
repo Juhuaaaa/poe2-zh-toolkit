@@ -55,11 +55,11 @@ function createSandbox() {
 
 console.log("Running PoE2 clean-room Trade & CN quick-buy tests...\n");
 
-// 1. Manifest v1.2.0 & least privilege
+// 1. Manifest v1.2.1 & least privilege
 const manifest = JSON.parse(readExt("manifest.json"));
-check("Manifest v1.2.0 references only existing files and follows least privilege", () => {
+check("Manifest v1.2.1 references only existing files and follows least privilege", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, "1.2.0");
+  assert.equal(manifest.version, "1.2.1");
   assert.ok(manifest.permissions.includes("storage"));
   assert.ok(manifest.permissions.includes("activeTab"));
   assert.ok(!manifest.permissions.includes("tabs"));
@@ -348,6 +348,156 @@ check("cn_trade_link.js converts Unique item name and skips non-portable search 
   assert.equal(parsed.query.name, lookupCn("Headhunter"));
   assert.equal(parsed.query.type, lookupCn("Heavy Belt"));
   assert.equal(L.convertIntlToCnTradeUrl("https://www.pathofexile.com/trade2/search/poe2/Ab12Cd34", lookupCn), null);
+});
+
+// 9. Exact live Cradle of Blood (血色摇篮) & Ezomyte Peak regression tests
+check("Live Cradle of Blood explicitMods & Flask properties translate completely in CN & TW", () => {
+  const makeFlask = () => ({
+    result: [{
+      item: {
+        name: "Cradle of Blood",
+        typeLine: "Blood Flask",
+        baseType: "Blood Flask",
+        rarity: "Unique",
+        properties: [
+          { name: "[Flask]", values: [], displayMode: 0 },
+          { name: "Consumes {0} of {1} Charges on use", values: [["0", 1], ["169", 1]], displayMode: 3 },
+          { name: "Currently has {0} Charges", values: [["0", 0]], displayMode: 3 },
+        ],
+        explicitMods: [
+          { hash: "stat.explicit.stat_1057926091", description: "No Mana Recovery" },
+          { hash: "stat.explicit.stat_3213228749", description: "Gains 5 Charges when you use a skill per 1% of maximum Life in that Skill's Upfront Cost" },
+          { hash: "stat.explicit.stat_1366840608", description: "239% increased maximum Charges" },
+          { hash: "stat.explicit.stat_239702896", description: "Requires no charge to use\nCannot be used more than once per second" },
+          { hash: "stat.explicit.stat_3108160764", description: "Consumes all charges when used to grant [Bloodwell] for 11 seconds" },
+        ],
+      },
+    }],
+  });
+
+  const cnP = makeFlask();
+  E.translateFetchPayload(cnP, dictCn);
+  const cnItem = cnP.result[0].item;
+  console.log("    Cradle CN props:", cnItem.properties.map((p) => p.name));
+  console.log("    Cradle CN mods:", cnItem.explicitMods.map((m) => m.description));
+  assert.equal(cnItem.properties[0].name, "[Flask|药剂]");
+  assert.equal(cnItem.properties[1].name, "使用时消耗 {0} / {1} 点充能");
+  assert.equal(cnItem.properties[2].name, "当前拥有 {0} 点充能");
+  assert.equal(cnItem.explicitMods[0].description, "无法回复魔力");
+  assert.ok(cnItem.explicitMods[1].description.includes("5") && cnItem.explicitMods[1].description.includes("1%"));
+  assert.ok(cnItem.explicitMods[2].description.includes("239"));
+  assert.ok(cnItem.explicitMods[3].description.includes("使用时无需充能") && cnItem.explicitMods[3].description.includes("每秒最多只能使用一次"));
+  assert.ok(cnItem.explicitMods[4].description.includes("11") && /[\u3400-\u9fff]/.test(cnItem.explicitMods[4].description));
+
+  const twP = makeFlask();
+  E.translateFetchPayload(twP, dictTw);
+  const twItem = twP.result[0].item;
+  console.log("    Cradle TW mods:", twItem.explicitMods.map((m) => m.description));
+  assert.equal(twItem.properties[0].name, "[Flask|藥劑]");
+  assert.ok(/[\u3400-\u9fff]/.test(twItem.explicitMods[0].description));
+  assert.ok(twItem.explicitMods[1].description.includes("5") && /[\u3400-\u9fff]/.test(twItem.explicitMods[1].description));
+  assert.ok(twItem.explicitMods[2].description.includes("239"));
+  assert.ok(twItem.explicitMods[3].description.includes("不需充能即可使用") && twItem.explicitMods[3].description.includes("每秒最多只能使用一次"));
+  assert.ok(twItem.explicitMods[4].description.includes("11") && /[\u3400-\u9fff]/.test(twItem.explicitMods[4].description));
+});
+
+check("Live Ezomyte Peak bracketed properties/requirements & Trade2 UI chrome translate", () => {
+  const ez = {
+    result: [{
+      item: {
+        name: "Ezomyte Peak",
+        typeLine: "Soldier Greathelm",
+        baseType: "Soldier Greathelm",
+        rarity: "Unique",
+        properties: [{ name: "[Armour]", values: [["134", 1]] }],
+        requirements: [{ name: "[Strength|Str]", values: [["19", 0]] }],
+        explicitMods: [{ hash: "stat.explicit.stat_1062208444", description: "67% increased [Armour|Armour]" }],
+      },
+    }],
+  };
+  E.translateFetchPayload(ez, dictCn);
+  assert.equal(ez.result[0].item.properties[0].name, "[Armour|护甲]");
+  assert.equal(ez.result[0].item.requirements[0].name, "[Strength|力量]");
+  assert.ok(ez.result[0].item.explicitMods[0].description.includes("67"));
+
+  assert.equal(E.translateText("HISTORY", dictCn), "历史记录");
+  assert.equal(E.translateText("Travel to Hideout", dictCn), "传送至藏身处");
+  assert.equal(E.translateText("FEE:", dictCn), "手续费:");
+  assert.equal(E.translateText("SHOWING 50 RESULTS (2893 MATCHED)", dictCn), "显示 50 条结果（共匹配 2893 条）");
+  assert.equal(E.translateText("listed 1 minute ago", dictCn), "1 分钟前上架");
+  assert.equal(E.translateText("listed 2 hours ago", dictCn), "2 小时前上架");
+  assert.equal(E.translateText("Conquerors of Wraeclast", dictCn), "瓦尔克拉斯征服者");
+  assert.equal(E.translateText("Conquerors of Wraeclast", dictTw), "瓦爾克拉斯征服者");
+});
+
+// 10. XHR addEventListener ordering test (listener registered BEFORE send())
+check("hook.js wraps XHR addEventListener registered before send() so page sees translated JSON", () => {
+  function FakeXHR() {
+    this._listeners = {};
+    this.readyState = 0;
+    this.responseType = "";
+    this.responseText = "";
+  }
+  FakeXHR.prototype.open = function () {};
+  FakeXHR.prototype.addEventListener = function (type, fn) {
+    (this._listeners[type] = this._listeners[type] || []).push(fn);
+  };
+  FakeXHR.prototype.send = function () {
+    this.readyState = 4;
+    this.responseText = JSON.stringify({
+      result: [{
+        item: {
+          name: "Cradle of Blood",
+          baseType: "Blood Flask",
+          typeLine: "Blood Flask",
+          rarity: "Unique",
+          explicitMods: [{ hash: "stat.explicit.stat_1057926091", description: "No Mana Recovery" }],
+        },
+      }],
+    });
+    const ls = this._listeners.load || [];
+    for (const fn of ls) fn.call(this);
+  };
+
+  const lsMap = new Map([["poe2tk_lang", "cn"]]);
+  const ctx = vm.createContext({
+    console,
+    URL,
+    location: { href: "https://www.pathofexile.com/trade2/search/poe2/test" },
+    XMLHttpRequest: FakeXHR,
+    localStorage: {
+      getItem: (k) => (lsMap.has(k) ? lsMap.get(k) : null),
+      setItem: (k, v) => lsMap.set(k, v),
+      removeItem: (k) => lsMap.delete(k),
+    },
+    Object: Object.assign(Object.create(Object), {
+      keys: (obj) => (obj === ctx.localStorage ? Array.from(lsMap.keys()) : Object.keys(obj)),
+      defineProperty: Object.defineProperty,
+    }),
+    document: {
+      readyState: "complete",
+      documentElement: { setAttribute: () => {} },
+      addEventListener: () => {},
+    },
+    MutationObserver: class { observe() {} },
+    setTimeout: () => 0,
+    __POE2_TK_TRADE_CN__: dictCn,
+    __POE2_TK_TRADE_TW__: dictTw,
+    Poe2TkTradeEngine: E,
+  });
+  ctx.globalThis = ctx;
+  vm.runInContext(readExt("trade/src/hook.js"), ctx, { filename: "hook.js" });
+
+  let seenByPage = null;
+  const xhr = new FakeXHR();
+  xhr.open("GET", "/api/trade2/fetch/abc123?query=xyz");
+  xhr.addEventListener("load", function () {
+    seenByPage = JSON.parse(this.responseText);
+  });
+  xhr.send();
+
+  assert.ok(seenByPage, "page listener must have fired");
+  assert.equal(seenByPage.result[0].item.explicitMods[0].description, "无法回复魔力");
 });
 
 console.log(`\nAll ${passed} clean-room trade & CN quick-buy tests passed!`);

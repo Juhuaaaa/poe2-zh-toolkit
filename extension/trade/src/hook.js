@@ -50,9 +50,9 @@
   function classifyEndpoint(rawUrl) {
     try {
       var u = new URL(String(rawUrl || ""), location.href);
-      var m = u.pathname.match(/\/api\/trade2\/data\/(stats|items|static|filters)(?:\/|$)/);
+      var m = u.pathname.match(/\/api\/trade2?\/data\/(stats|items|static|filters)(?:\/|$)/);
       if (m) return m[1];
-      if (/\/api\/trade2\/fetch(?:\/|$)/.test(u.pathname)) return "fetch";
+      if (/\/api\/trade2?\/fetch(?:\/|$)/.test(u.pathname)) return "fetch";
     } catch (_err) {
       /* ignore invalid URL */
     }
@@ -104,6 +104,7 @@
   try {
     var origOpen = XMLHttpRequest.prototype.open;
     var origSend = XMLHttpRequest.prototype.send;
+    var origAddEventListener = XMLHttpRequest.prototype.addEventListener;
 
     function rewriteXhr(xhr) {
       if (!xhr || xhr.__poe2TkDone) return;
@@ -112,6 +113,7 @@
       try {
         var isJson = xhr.responseType === "json";
         var json = isJson ? xhr.response : JSON.parse(xhr.responseText);
+        if (!json) return;
         transformPayload(kind, json);
         var serialized = JSON.stringify(json);
         Object.defineProperty(xhr, "responseText", {
@@ -136,7 +138,25 @@
 
     XMLHttpRequest.prototype.open = function (_method, url) {
       this.__poe2TkUrl = url;
+      this.__poe2TkDone = false;
       return origOpen.apply(this, arguments);
+    };
+
+    XMLHttpRequest.prototype.addEventListener = function (type, listener, options) {
+      var xhr = this;
+      if (
+        (type === "load" || type === "loadend" || type === "readystatechange") &&
+        typeof listener === "function"
+      ) {
+        var wrapped = function () {
+          if (type !== "readystatechange" || xhr.readyState === 4) {
+            rewriteXhr(xhr);
+          }
+          return listener.apply(this, arguments);
+        };
+        return origAddEventListener.call(this, type, wrapped, options);
+      }
+      return origAddEventListener.apply(this, arguments);
     };
 
     XMLHttpRequest.prototype.send = function () {
@@ -155,7 +175,14 @@
           return origLoad.apply(this, arguments);
         };
       }
-      xhr.addEventListener("load", function () {
+      var origLoadEnd = xhr.onloadend;
+      if (typeof origLoadEnd === "function") {
+        xhr.onloadend = function () {
+          rewriteXhr(xhr);
+          return origLoadEnd.apply(this, arguments);
+        };
+      }
+      origAddEventListener.call(xhr, "load", function () {
         rewriteXhr(xhr);
       });
       return origSend.apply(this, arguments);
